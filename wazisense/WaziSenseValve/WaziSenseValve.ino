@@ -1,6 +1,10 @@
 /***************************************************************************/
 /* Wazisense Code, for control of a valve with LoRaWAN communication.      */
 /***************************************************************************/
+
+// Désactiver la limitation ToA (Time on Air) si elle est activée dans la bibliothèque
+#undef LIMIT_TOA
+
 #include <WaziDev.h>
 
 #define PIN_D3 3
@@ -61,6 +65,32 @@ void setup()
     serialPrintf("LoRaWAN setup error: %d\n", e);
     while (true);
     return;
+  }
+  
+  // RE-configurer la fréquence 433 MHz APRÈS setupLoRaWAN 
+  // (setupLoRaWAN peut réinitialiser à 868 MHz)
+  serialPrintf("Re-setting frequency to 433.175 MHz...\n");
+  e = wazidev.setLoRaFreq(433175000);
+  if (e != 0)
+  {
+    serialPrintf("Frequency re-setup error: %d\n", e);
+  }
+  else
+  {
+    serialPrintf("Frequency re-confirmed to 433.175 MHz\n");
+  }
+  
+  // Réduire le Spreading Factor pour des transmissions plus rapides
+  // SF7 = plus rapide (moins de portée) vs SF12 = plus lent (plus de portée)
+  serialPrintf("Setting Spreading Factor to SF12...\n");
+  e = wazidev.setLoRaSF(LORA_SF_12);
+  if (e != 0)
+  {
+    serialPrintf("SF setup error: %d\n", e);
+  }
+  else
+  {
+    serialPrintf("SF12 configured OK\n");
   }
   
   pinMode(PIN_D3, OUTPUT);
