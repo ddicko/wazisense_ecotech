@@ -50,16 +50,16 @@ void setup()
   serialPrintf("LoRa initialization...\n");
 #endif
 
-  // IMPORTANT: Initialiser LoRa AVANT setupLoRaWAN pour pouvoir configurer la fréquence
-  uint8_t e = wazidev.setupLoRa();
-  if (e != 0)
-  {
-#if DEBUG_MODE
-    serialPrintf("LoRa setup error: %d\n", e);
-#endif
-    while (true);
-    return;
-  }
+//   // IMPORTANT: Initialiser LoRa AVANT setupLoRaWAN pour pouvoir configurer la fréquence
+//   uint8_t e = wazidev.setupLoRa();
+//   if (e != 0)
+//   {
+// #if DEBUG_MODE
+//     serialPrintf("LoRa setup error: %d\n", e);
+// #endif
+//     while (true);
+//     return;
+//   }
   
 #if DEBUG_MODE
   serialPrintf("Setting frequency to 433.175 MHz...\n");
