@@ -40,6 +40,19 @@ void setup()
     while (true);
     return;
   }
+  
+  // Configuration pour 433 MHz
+  serialPrintf("Setting frequency to 433 MHz...\n");
+  e = wazidev.setLoRaFreq(433175000);  // 433 MHz en Hz
+  if (e != 0)
+  {
+    serialPrintf("Frequency setup error: %d\n", e);
+  }
+  else
+  {
+    serialPrintf("Frequency set to 433 MHz OK\n");
+  }
+  
   pinMode(PIN_D3, OUTPUT);
   serialPrintf("LoRaWAN setup complete.\n");
 }
@@ -86,7 +99,7 @@ void loop(void)
   
   if (e != 0)
   {
-    serialPrintf("Err %d\n", e);
+    serialPrintf("error %d\n", e);
     delay(2000);
     return;
   }
@@ -133,3 +146,4 @@ void loop(void)
 
   delay(2000);
 }
+/***************************************************************************/
