@@ -2,6 +2,9 @@
 /* Wazisense Code, for control of a valve with LoRaWAN communication.      */
 /***************************************************************************/
 
+// Mode DEBUG : mettre à 0 pour désactiver le Serial (pour fonctionnement sans FTDI)
+#define DEBUG_MODE 0
+
 // Désactiver la limitation ToA (Time on Air) si elle est activée dans la bibliothèque
 #undef LIMIT_TOA
 
@@ -34,67 +37,101 @@ WaziDev wazidev;
 
 void setup()
 {
+  // Délai de stabilisation au démarrage
+  delay(1000);
+  
+#if DEBUG_MODE
   Serial.begin(115200);
+  // Attendre max 2 secondes que le Serial soit prêt (ou continuer si pas de FTDI)
+  unsigned long startTime = millis();
+  while (!Serial && (millis() - startTime < 2000)) {
+    ; // Attendre
+  }
+  serialPrintf("LoRa initialization...\n");
+#endif
 
   // IMPORTANT: Initialiser LoRa AVANT setupLoRaWAN pour pouvoir configurer la fréquence
-  serialPrintf("LoRa initialization...\n");
   uint8_t e = wazidev.setupLoRa();
   if (e != 0)
   {
+#if DEBUG_MODE
     serialPrintf("LoRa setup error: %d\n", e);
+#endif
     while (true);
     return;
   }
   
-  // Configuration pour 433 MHz AVANT setupLoRaWAN
+#if DEBUG_MODE
   serialPrintf("Setting frequency to 433.175 MHz...\n");
+#endif
+  
+  // Configuration pour 433 MHz AVANT setupLoRaWAN
   e = wazidev.setLoRaFreq(433175000);  // 433.175 MHz en Hz
   if (e != 0)
   {
+#if DEBUG_MODE
     serialPrintf("Frequency setup error: %d\n", e);
+#endif
     while (true);
     return;
   }
+  
+#if DEBUG_MODE
   serialPrintf("Frequency set to 433.175 MHz OK\n");
-
-  // Maintenant configurer LoRaWAN avec les clés
   serialPrintf("LoRaWAN setup...\n");
+#endif
   e = wazidev.setupLoRaWAN(devAddr, appSkey, nwkSkey);
   if (e != 0)
   {
+#if DEBUG_MODE
     serialPrintf("LoRaWAN setup error: %d\n", e);
+#endif
     while (true);
     return;
   }
   
   // RE-configurer la fréquence 433 MHz APRÈS setupLoRaWAN 
   // (setupLoRaWAN peut réinitialiser à 868 MHz)
+#if DEBUG_MODE
   serialPrintf("Re-setting frequency to 433.175 MHz...\n");
+#endif
   e = wazidev.setLoRaFreq(433175000);
   if (e != 0)
   {
+#if DEBUG_MODE
     serialPrintf("Frequency re-setup error: %d\n", e);
+#endif
   }
   else
   {
+#if DEBUG_MODE
     serialPrintf("Frequency re-confirmed to 433.175 MHz\n");
+#endif
   }
   
   // Réduire le Spreading Factor pour des transmissions plus rapides
   // SF7 = plus rapide (moins de portée) vs SF12 = plus lent (plus de portée)
+#if DEBUG_MODE
   serialPrintf("Setting Spreading Factor to SF12...\n");
+#endif
   e = wazidev.setLoRaSF(LORA_SF_12);
   if (e != 0)
   {
+#if DEBUG_MODE
     serialPrintf("SF setup error: %d\n", e);
+#endif
   }
   else
   {
+#if DEBUG_MODE
     serialPrintf("SF12 configured OK\n");
+#endif
   }
   
   pinMode(PIN_D3, OUTPUT);
+#if DEBUG_MODE
   serialPrintf("LoRaWAN setup complete.\n");
+#endif
 }
 
 /***************************************************************************/
@@ -119,11 +156,13 @@ void loop(void)
   n++;
   if (n>n_max) n=0;
   float life_signal = 25.0 + n/100.0;
+  
+#if DEBUG_MODE
   Serial.print("\tLife Signal: ");
   Serial.println(life_signal, 2);
-  
   Serial.print("\tValve State: ");
   Serial.println(valve_state);
+#endif
 
   uint8_t len = 4;
   uint32_t n = (int) (life_signal * 1000);
@@ -134,19 +173,24 @@ void loop(void)
   payload[len] = valve_state;
   len++;
 
+#if DEBUG_MODE
   serialPrintf("LoRaWAN send ... ");
+#endif
   uint8_t e = wazidev.sendLoRaWAN(payload, len);
   
   if (e != 0)
   {
+#if DEBUG_MODE
     serialPrintf("error %d\n", e);
+#endif
     delay(2000);
     return;
   }
+#if DEBUG_MODE
   serialPrintf("OK\n");
-
-  
   serialPrintf("LoRa receive ... ");
+#endif
+
   uint8_t offs = 0;
   uint8_t rxlen = 0;
   for (int k=0; k<256; k++) RxData[k] = 0;
@@ -156,31 +200,43 @@ void loop(void)
   if (e != 0)
   {
     if (e == ERR_LORA_TIMEOUT){
+#if DEBUG_MODE
       serialPrintf("nothing received\n");
+#endif
     }
     else
     {
+#if DEBUG_MODE
       serialPrintf("error: %d\n", e);
+#endif
     }
     delay(2000);
     return;
   }
+#if DEBUG_MODE
   serialPrintf("OK\n");
-
   serialPrintf("Time On Air: %d ms\n", endSend-startSend);
   serialPrintf("Received: [len=%d] [offs=%d] \n", rxlen, offs);
+#endif
+  
   if (rxlen > 0)
     valve_state = ((uint8_t*) RxData+offs)[0];
 
+#if DEBUG_MODE
   serialPrintf("LoRa SNR: %d\n", wazidev.loRaSNR);
   serialPrintf("LoRa RSSI: %d\n", wazidev.loRaRSSI);
+#endif
 
   if (valve_state == 2) {
+#if DEBUG_MODE
     Serial.println("Turning Valve ON");
+#endif
     digitalWrite(PIN_D3, HIGH);
   }
   else {
+#if DEBUG_MODE
     Serial.println("Turning Valve OFF");
+#endif
     digitalWrite(PIN_D3, LOW);
   }
 
