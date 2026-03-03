@@ -3,7 +3,7 @@
 /***************************************************************************/
 
 // Mode DEBUG : mettre à 0 pour désactiver le Serial (pour fonctionnement sans FTDI)
-#define DEBUG_MODE 0
+#define DEBUG_MODE 1
 
 // Désactiver la limitation ToA (Time on Air) si elle est activée dans la bibliothèque
 #undef LIMIT_TOA
