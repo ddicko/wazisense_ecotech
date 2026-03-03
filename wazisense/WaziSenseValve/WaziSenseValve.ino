@@ -47,7 +47,7 @@ void setup()
   while (!Serial && (millis() - startTime < 2000)) {
     ; // Attendre
   }
-  serialPrintf("LoRa initialization...\n");
+  serialPrintf("LoRa initialization...\r\n");
 #endif
 
   // IMPORTANT: Initialiser LoRa AVANT setupLoRaWAN pour pouvoir configurer la fréquence
@@ -55,14 +55,14 @@ void setup()
   if (e != 0)
   {
 #if DEBUG_MODE
-    serialPrintf("LoRa setup error: %d\n", e);
+    serialPrintf("LoRa setup error: %d\r\n", e);
 #endif
     while (true);
     return;
   }
   
 #if DEBUG_MODE
-  serialPrintf("Setting frequency to 433.175 MHz...\n");
+  serialPrintf("Setting frequency to 433.175 MHz...\r\n");
 #endif
   
   // Configuration pour 433 MHz AVANT setupLoRaWAN
@@ -70,21 +70,21 @@ void setup()
   if (e != 0)
   {
 #if DEBUG_MODE
-    serialPrintf("Frequency setup error: %d\n", e);
+    serialPrintf("Frequency setup error: %d\r\n", e);
 #endif
     while (true);
     return;
   }
   
 #if DEBUG_MODE
-  serialPrintf("Frequency set to 433.175 MHz OK\n");
-  serialPrintf("LoRaWAN setup...\n");
+  serialPrintf("Frequency set to 433.175 MHz OK\r\n");
+  serialPrintf("LoRaWAN setup...\r\n");
 #endif
   e = wazidev.setupLoRaWAN(devAddr, appSkey, nwkSkey);
   if (e != 0)
   {
 #if DEBUG_MODE
-    serialPrintf("LoRaWAN setup error: %d\n", e);
+    serialPrintf("LoRaWAN setup error: %d\r\n", e);
 #endif
     while (true);
     return;
@@ -93,44 +93,44 @@ void setup()
   // RE-configurer la fréquence 433 MHz APRÈS setupLoRaWAN 
   // (setupLoRaWAN peut réinitialiser à 868 MHz)
 #if DEBUG_MODE
-  serialPrintf("Re-setting frequency to 433.175 MHz...\n");
+  serialPrintf("Re-setting frequency to 433.175 MHz...\r\n");
 #endif
   e = wazidev.setLoRaFreq(433175000);
   if (e != 0)
   {
 #if DEBUG_MODE
-    serialPrintf("Frequency re-setup error: %d\n", e);
+    serialPrintf("Frequency re-setup error: %d\r\n", e);
 #endif
   }
   else
   {
 #if DEBUG_MODE
-    serialPrintf("Frequency re-confirmed to 433.175 MHz\n");
+    serialPrintf("Frequency re-confirmed to 433.175 MHz\r\n");
 #endif
   }
   
   // Réduire le Spreading Factor pour des transmissions plus rapides
   // SF7 = plus rapide (moins de portée) vs SF12 = plus lent (plus de portée)
 #if DEBUG_MODE
-  serialPrintf("Setting Spreading Factor to SF12...\n");
+  serialPrintf("Setting Spreading Factor to SF12...\r\n");
 #endif
   e = wazidev.setLoRaSF(LORA_SF_12);
   if (e != 0)
   {
 #if DEBUG_MODE
-    serialPrintf("SF setup error: %d\n", e);
+    serialPrintf("SF setup error: %d\r\n", e);
 #endif
   }
   else
   {
 #if DEBUG_MODE
-    serialPrintf("SF12 configured OK\n");
+    serialPrintf("SF12 configured OK\r\n");
 #endif
   }
   
   pinMode(PIN_D3, OUTPUT);
 #if DEBUG_MODE
-  serialPrintf("LoRaWAN setup complete.\n");
+  serialPrintf("LoRaWAN setup complete.\r\n");
 #endif
 }
 
@@ -181,13 +181,13 @@ void loop(void)
   if (e != 0)
   {
 #if DEBUG_MODE
-    serialPrintf("error %d\n", e);
+    serialPrintf("error %d\r\n", e);
 #endif
     delay(2000);
     return;
   }
 #if DEBUG_MODE
-  serialPrintf("OK\n");
+  serialPrintf("OK\r\n");
   serialPrintf("LoRa receive ... ");
 #endif
 
@@ -201,30 +201,30 @@ void loop(void)
   {
     if (e == ERR_LORA_TIMEOUT){
 #if DEBUG_MODE
-      serialPrintf("nothing received\n");
+      serialPrintf("nothing received\r\n");
 #endif
     }
     else
     {
 #if DEBUG_MODE
-      serialPrintf("error: %d\n", e);
+      serialPrintf("error: %d\r\n", e);
 #endif
     }
     delay(2000);
     return;
   }
 #if DEBUG_MODE
-  serialPrintf("OK\n");
-  serialPrintf("Time On Air: %d ms\n", endSend-startSend);
-  serialPrintf("Received: [len=%d] [offs=%d] \n", rxlen, offs);
+  serialPrintf("OK\r\n");
+  serialPrintf("Time On Air: %d ms\r\n", endSend-startSend);
+  serialPrintf("Received: [len=%d] [offs=%d] \r\n", rxlen, offs);
 #endif
   
   if (rxlen > 0)
     valve_state = ((uint8_t*) RxData+offs)[0];
 
 #if DEBUG_MODE
-  serialPrintf("LoRa SNR: %d\n", wazidev.loRaSNR);
-  serialPrintf("LoRa RSSI: %d\n", wazidev.loRaRSSI);
+  serialPrintf("LoRa SNR: %d\r\n", wazidev.loRaSNR);
+  serialPrintf("LoRa RSSI: %d\r\n", wazidev.loRaRSSI);
 #endif
 
   if (valve_state == 2) {
