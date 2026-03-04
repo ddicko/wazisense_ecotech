@@ -153,6 +153,7 @@ int n_max = 100;
 
 void loop(void)
 {
+  // Incrémenter le compteur pour simuler un signal de vie variable (25.0 à 26.0)
   n++;
   if (n>n_max) n=0;
   float life_signal = 25.0 + n/100.0;
@@ -164,15 +165,16 @@ void loop(void)
   Serial.println(valve_state);
 #endif
 
+  // Préparer le payload : 4 octets pour life_signal (en millièmes) + 1 octet pour valve_state
   uint8_t len = 4;
   uint32_t n = (int) (life_signal * 1000);
   for (uint8_t k=0; k<len; k++) {
     payload[k] = ((uint8_t *) &n)[k];
   }
-
   payload[len] = valve_state;
   len++;
 
+  // ====== UPLINK : Envoi des données vers ChirpStack ======
 #if DEBUG_MODE
   serialPrintf("LoRaWAN send ... ");
 #endif
@@ -191,14 +193,18 @@ void loop(void)
   serialPrintf("LoRa receive ... ");
 #endif
 
+  // ====== DOWNLINK : Réception des commandes depuis ChirpStack ======
+  // Attendre 6 secondes pour recevoir d'éventuelles commandes
   uint8_t offs = 0;
   uint8_t rxlen = 0;
   for (int k=0; k<256; k++) RxData[k] = 0;
   long startSend = millis();
   e = wazidev.receiveLoRaWAN(RxData, &offs, &rxlen, 6000);
   long endSend = millis();
+  
   if (e != 0)
   {
+    // Aucune donnée reçue ou erreur
     if (e == ERR_LORA_TIMEOUT){
 #if DEBUG_MODE
       serialPrintf("nothing received\r\n");
@@ -213,12 +219,15 @@ void loop(void)
     delay(2000);
     return;
   }
+  
+  // Downlink reçu avec succès
 #if DEBUG_MODE
   serialPrintf("OK\r\n");
   serialPrintf("Time On Air: %d ms\r\n", endSend-startSend);
   serialPrintf("Received: [len=%d] [offs=%d] \r\n", rxlen, offs);
 #endif
   
+  // Extraire la nouvelle valeur de valve_state depuis le payload reçu
   if (rxlen > 0)
     valve_state = ((uint8_t*) RxData+offs)[0];
 
@@ -227,6 +236,9 @@ void loop(void)
   serialPrintf("LoRa RSSI: %d\r\n", wazidev.loRaRSSI);
 #endif
 
+  // ====== CONTRÔLE DE LA VANNE ======
+  // Si valve_state == 2 : ouvrir la vanne (PIN_D3 HIGH)
+  // Sinon : fermer la vanne (PIN_D3 LOW)
   if (valve_state == 2) {
 #if DEBUG_MODE
     Serial.println("Turning Valve ON");
@@ -240,6 +252,7 @@ void loop(void)
     digitalWrite(PIN_D3, LOW);
   }
 
+  // Attendre 2 secondes avant le prochain cycle
   delay(2000);
 }
 /***************************************************************************/
