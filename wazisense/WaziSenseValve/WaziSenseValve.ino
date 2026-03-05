@@ -5,6 +5,10 @@
 // Mode DEBUG : mettre à 0 pour désactiver le Serial (pour fonctionnement sans FTDI)
 #define DEBUG_MODE 1
 
+#define PERIODIC_UPLINK 20 // Intervalle en secondes entre les uplinks périodiques (0 pour désactiver)
+
+#define ALEA_JITTER 10 // Jitter aléatoire en secondes pour éviter les collisions si plusieurs valves envoient périodiquement au même moment
+
 // Désactiver la limitation ToA (Time on Air) si elle est activée dans la bibliothèque
 #undef LIMIT_TOA
 
@@ -251,7 +255,10 @@ void loop(void)
     digitalWrite(PIN_D3, LOW);
   }
 
+  uint32_t N = millis();
+  uint32_t period = PERIODIC_UPLINK + N%ALEA_JITTER:
+
   // Attendre 2 secondes avant le prochain cycle
-  delay(2000);
+  delay(period * 1000);
 }
 /***************************************************************************/
