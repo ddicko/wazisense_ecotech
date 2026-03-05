@@ -6,7 +6,7 @@
 #define DEBUG_MODE 1
 
 // Intervalle en secondes entre les uplinks périodiques (0 pour désactiver)
-#define PERIODIC_UPLINK 20 
+#define PERIODIC_UPLINK 60 
 
 // Jitter aléatoire en secondes pour éviter les collisions si plusieurs valves envoient périodiquement au même moment
 #define ALEA_JITTER 10 
