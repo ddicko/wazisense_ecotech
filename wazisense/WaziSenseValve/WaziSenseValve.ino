@@ -170,6 +170,9 @@ void loop(void)
   Serial.println(valve_state);
 #endif
 
+  uint32_t N = millis();
+  uint32_t period = PERIODIC_UPLINK + N%ALEA_JITTER;
+
   // Préparer le payload : 4 octets pour life_signal (en millièmes) + 1 octet pour valve_state
   uint8_t len = 4;
   uint32_t n = (int) (life_signal * 1000);
@@ -190,7 +193,7 @@ void loop(void)
 #if DEBUG_MODE
     serialPrintf("error %d\r\n", e);
 #endif
-    delay(2000);
+    delay(period * 1000);
     return;
   }
 #if DEBUG_MODE
@@ -221,7 +224,7 @@ void loop(void)
       serialPrintf("error: %d\r\n", e);
 #endif
     }
-    delay(2000);
+    delay(period * 1000);
     return;
   }
   
@@ -256,9 +259,6 @@ void loop(void)
 #endif
     digitalWrite(PIN_D3, LOW);
   }
-
-  uint32_t N = millis();
-  uint32_t period = PERIODIC_UPLINK + N%ALEA_JITTER;
 
   // Attendre 2 secondes avant le prochain cycle
   delay(period * 1000);
