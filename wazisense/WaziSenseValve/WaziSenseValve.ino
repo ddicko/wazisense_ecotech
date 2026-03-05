@@ -9,7 +9,7 @@
 #define PERIODIC_UPLINK 60 
 
 // Jitter aléatoire en secondes pour éviter les collisions si plusieurs valves envoient périodiquement au même moment
-#define ALEA_JITTER 10 
+#define ALEA_JITTER 20 
 
 // Désactiver la limitation ToA (Time on Air) si elle est activée dans la bibliothèque
 #undef LIMIT_TOA
