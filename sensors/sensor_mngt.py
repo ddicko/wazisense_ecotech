@@ -224,13 +224,14 @@ class ThingsBoardAPI:
             sys.exit(1)
 
     def fake_telemetry(self):
-        temp = round(20 + 10 * math.sin(t/300 * 2 * math.pi), 2)
-        water = round(50 + 30 * math.sin(t/(1.5*300) * 2 * math.pi + math.pi/4), 2)
-        conduct = round(300 + 100 * math.sin(t/(2*300) * 2 * math.pi + math.pi/3), 2)
+        t = time.time()
+        temp = 25.0
+        water = 50.0
+        conduct = 300.0
         bat = round(3.3 + 0.5 * math.sin(t/(5*300) * 2 * math.pi + 2*math.pi/3) , 2)
         telemetry = {"object": {"temp_SOIL": temp, "water_SOIL": water, "conduct_SOIL": conduct, "BAT": bat}}
         print(f'Sending telemetry: {telemetry} to UTG-APV-Humidity-1')
-        self.send_fake_telemetry("sGThuMkWMWxqtYirwB3Q", telemetry)
+        self.send_fake_telemetry("I7bJS2v6vucmddRiu0lk", telemetry)
         return
 
     def fake_telemetry_2(self):
