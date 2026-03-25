@@ -64,6 +64,8 @@ Idem, la communication peut rater. Dans ce cas, recommencer.
 python sensor_comm.py --password <PASSWORD> --port /dev/ttyUSB0 --set-transmission-period 20
 ```
 
+Pour la suite il faut enregistrer les informations données par la commande, en particulier les différentes clés.
+
 ## Pour aller plus loin: Protocole de communication avec le capteur
 
 En fait, les capteurs Dragino implémente un protocole complet série. 
@@ -88,4 +90,73 @@ Attention, avec screen, quand ton tape dans le terminal, les caractères ne s'af
 * Pour sortir de screen: Ctrl+A + K
 
 ```minicom``` est plus complet, mais plus lourd.
+
+## Définition du capteur dans Chirpstack
+
+Une fois le capteur configuré, il faut configurer Chirpstack pour qu'il le considère.
+
+Pour ce faire, on a besoin des informations fournies par la commande précédente en option ```--check-config```, on a besoin des différentes clés:
+Elle ont pour forme typiquement:
+```
+< AT+DEUI=A8 40 41 41 AA 5F 99 51
+< AT+APPEUI=A8 40 41 00 00 00 01 11
+< AT+APPKEY=A0 C5 D3 5C 05 5E 6B 5C D1 57 B0 20 F4 12 32 E5
+< AT+DADDR=005F9951
+< AT+APPSKEY=18 F7 BE 75 8F 24 0D 26 36 2F E5 3A 66 3A F8 D2
+< AT+NWKSKEY=64 31 5F 40 1E 99 31 9E 5D AD E0 38 0C A7 D4 26
+```
+
+Attention, ```AT+DEUI``` peut être affichée à la suite de la ligne précédente et de ce fait peut passe inaperçue.
+
+On commence par créer une "application" dans Chirpstack (chaque capteur a sa propre application). On choisit un nom identifiant le capteur pour l'application. C'est la seule info à donner pour la création de l'application.
+
+![Menu applications](img/chirpstack-application.png)
+
+Une fois l'application créée, on lui ajoute un device (avec un nom proche du capteur aussi).
+
+* Pour le Device EUI, on copie/colle le DEUI du capteur (voir plus haut)
+* On active l'option "Disable frame-counter validation".
+* On choisit le Device profile en fonction du type de capteur qu'on considère.
+
+Ensuite dans la partie "Activation" de la création de device, on ajoute:
+* le "Device address" avec la valeur de DADDR du capteur (voir plus haut)
+* la "Network Session Key" avec la valeur de NWKSKEY du capteur (voir plus haut)
+* la "Application Session key" avec la valeur de APPSKEY du capteur (voir plus haut).
+
+![Device protocol keys](img/chirpstack-device-activation.png)
+
+* Puis, on clique sur le bouton bleu "(Re)Activate device"
+(A noter que le bouton peut être utilisé pour reset la communcation avec le capteur en cas de probème)
+
+**A ce stade, on doit voir les données capteurs remonter dans l'onglet "LoRaWAN frames" et aussi dans "Events". On est proche du but**
+
+## Connexion du device à un device de thingsboard
+
+La dernière étape consiste à envoyer les données du capteur dans thingsboard.
+
+On suppose que l'on dispose d'un device thingsboard prêt à recevoir les données du capteur.
+
+* Sous Thingsboard, on selectionne le device considéré et on récupère le token identifiant, dans le style de par exemple ```dXe0cOROZXm6dOVAx1BA```, noté ```<THINGSBOARD TOKEN>``` ci-après:
+
+![Thingsboard device token](img/thingsboard-device-token.png)
+
+* On revient sous chirpstack. On selectionne l'application correspondante à notre capteur. Puis, on va dans l'onglet ```Integrations```.  Là, on clique sur le bouton ```+``` de ```HTTP://```. 
+
+* On selectionne ```JSON``` pour ```Payload encoding```
+
+* Ensuite, on ajoute la ligne suivante au champ ```Event endpoint URL(s)```: 
+```
+http://83.228.213.160:8081/api/v1/<THINGSBOARD TOKEN>/telemetry
+```
+
+**C'est prêt !!** dans thingsboard, on doit voir arriver les données du capteur dans la partie ```Latest Telemetry```.
+
+
+
+
+
+
+
+
+
 
