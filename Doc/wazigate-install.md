@@ -132,3 +132,33 @@ Il faut vérifier que le signal transite bien du capteur jusqu'à chirstack.
 
 
 
+
+# Option: Installation du tunnel inversé de connexion ssh
+
+Les manipulations suivantes permettent de mettre en place le tunnel de connexion ssh inversé, nécessaire pour se connecter à distance à la wazigate (quelque soit sa connexion internet).
+
+* Se connecter serveur, dans le répertoire scripts.
+    * regarder tous les fichiers de type connect-*.sh. Il s'agit des scripts pour se connecter au differentes wazigates. Il sont de type ```ssh -p <PORT> pi@localhost```.
+    Choisir une valeur de port non utilisée (en incrémentant la dernière par exemple), ce sera la nouvelle valeur du port de connexion.
+    * faire une copie de connect-wazigate-afrifarm.sh en changeant le nom et en mettant la nouvelle valeur du port dans la commande ```ssh -p```
+    * faire une copie de clean-connection-wazigate1.sh en incrémentant le numéro et mettre la bonne valeur du port ligne 4. Verifier que le nouveau numéro n'est pas utilisé (en regardant tous les fichiers de type clean-connection-wazigate*.sh)
+    * chmod a+x sur les deux nouveaux fichiers.
+
+* sur la wazigate, copier le répertoire Misc/scripts du dépot dans /home/pi/scripts (à partir d'un clone du dépôt par exemple, ou un zip du répertoire.)
+    
+    * changer le port dans scripts/autossh pour la nouvelle valeur du port
+    * modifier clean-connection-on-server.sh pour mettre le bon nom de fichier de clean-connexion (créé précédemment sur le serveur) 
+    * pour finir, pour que le script se lance au démarrage: lancer la commande
+    ```
+    sudo crontab -e
+    ```
+    ajouter cette ligne à la fin: @reboot /home/pi/scripts/startup.sh
+
+    Cela permet de lancer le script au démarrage de la wazigate.
+
+* Pour finir, générer les clé de la wazi (avec ssh-keygen), les mettre dans authorized_key sur le serveur, et réciproquement, mettre la clé publique du serveur dans authorized_key de la wazigate.
+
+* C'est prêt ! Il faut relancer la wazigate, puis, pour s'y connecter, il suffit de se connecter au serveur et de lancer la commande scripts/connect* nouvellement créée.
+
+
+
