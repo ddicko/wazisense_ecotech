@@ -139,7 +139,7 @@ Les manipulations suivantes permettent de mettre en place le tunnel de connexion
 
 * Se connecter serveur, dans le répertoire scripts.
     * regarder tous les fichiers de type connect-*.sh. Il s'agit des scripts pour se connecter au differentes wazigates. Il sont de type ```ssh -p <PORT> pi@localhost```.
-    Choisir une valeur de port non utilisée (en incrémentant la dernière par exemple), ce sera la nouvelle valeur du port de connexion.
+    Choisir une valeur de port non utilisée (en incrémentant la dernière par exemple), ce sera la nouvelle valeur du port de connexion. La valeur de port est juste après le ```-p``` du ssh. Typiquement un peu plus de 20000 (valeur tout à fait arbitraire) 
     * faire une copie de connect-wazigate-afrifarm.sh en changeant le nom et en mettant la nouvelle valeur du port dans la commande ```ssh -p```
     * faire une copie de clean-connection-wazigate1.sh en incrémentant le numéro et mettre la bonne valeur du port ligne 4. Verifier que le nouveau numéro n'est pas utilisé (en regardant tous les fichiers de type clean-connection-wazigate*.sh)
     * chmod a+x sur les deux nouveaux fichiers.
