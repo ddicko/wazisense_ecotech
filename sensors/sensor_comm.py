@@ -184,7 +184,7 @@ if __name__ == "__main__":
     parser.add_argument("--password", default=None, help="sensor password")
     parser.add_argument("--port", default=None, help="the port path for the dragino serial connection")
     parser.add_argument("--baudrate", default=9600, help="baudrate for the dragino serial connection (default is 9600 bauds, the default value for all dragino sensors)")
-    parser.add_argument("--frequency", default=433, help="frequency for the dragino sensor (default is 433175000 Hz)")
+    parser.add_argument("--frequency", default=433175000, help="frequency for the dragino sensor (default is 433175000 Hz), must be 433175000, 433375000, 433575000 or 868100000")
     parser.add_argument("--set-transmission-period", default=None, help="set the transmission period in seconds")
     parser.add_argument("--set-turbidity-calib", default=None, help="set the turbidity calibre min or max")
 
@@ -204,14 +204,17 @@ if __name__ == "__main__":
     if args.baudrate != 9600: baudrate = int(args.baudrate)
 
     if args.password is not None and args.reconfigure:
-        if int(args.frequency) == 433:
-            frequency1 = 433175000
+        if int(args.frequency) not in [ 433175000, 433375000, 433575000, 868100000 ]:
+            print('[Fatal Error] frequency must be 433175000, 433375000, 433575000 or 868100000')
+            sys.exit(1)
+        if int(args.frequency) in [ 433175000, 433375000, 433575000 ]:
+            frequency1 = int(args.frequency)
             frequency2 = 434665000
-        elif int(args.frequency) == 868:
-            frequency1 = 868100000
+        elif int(args.frequency) in [ 868100000 ]:
+            frequency1 = int(args.frequency)
             frequency2 = 869525000
         else:
-            print('[Fatal Error] frequency must be 433 or 868')
+            print('[Fatal Error] frequency must be 433175000, 433375000, 433575000 or 868100000')
             sys.exit(1)
         reconfigure(args.password, args.port, baudrate, frequency1=frequency1, frequency2=frequency2)
         sys.exit(0)
