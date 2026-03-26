@@ -48,7 +48,7 @@ class Dragino:
         return False
 
     def authentication(self, password):
-        time.sleep(1)
+        time.sleep(5)
         a_nb = len(self.answers)
         self.send('AT+DADDR=?', sleep=1)
         time.sleep(1)
@@ -162,6 +162,15 @@ def check_configuration(password, port_path, baudrate=9600):
     draguino.send('AT+CFG', sleep=2, check_answer='OK', try_nb=3)
     draguino.close()
 
+def calibrate_turbidity(password, port_path, calib_type, baudrate=9600):
+    print(f'\n[Calibration] {calib_type} sur {port_path}')
+    draguino = Dragino(port_path, baudrate)
+    draguino.connect()
+    draguino.authentication(password)
+    cmd = 'AT+CALZD4=0' if calib_type == 'min' else 'AT+CALZD4=1'
+    draguino.send(cmd, sleep=10, check_answer='OK', try_nb=3)
+    draguino.close()
+
 def set_transmission_period(password, port_path, baudrate=9600, period_ms=60000):
     draguino = Dragino(port_path, baudrate)
     draguino.connect()
@@ -177,6 +186,7 @@ if __name__ == "__main__":
     parser.add_argument("--baudrate", default=9600, help="baudrate for the dragino serial connection (default is 9600 bauds, the default value for all dragino sensors)")
     parser.add_argument("--frequency", default=433, help="frequency for the dragino sensor (default is 433175000 Hz)")
     parser.add_argument("--set-transmission-period", default=None, help="set the transmission period in seconds")
+    parser.add_argument("--set-turbidity-calib", default=None, help="set the turbidity calibre min or max")
 
     parser.add_argument("--reconfigure", action="store_true", help="Reconfiguration of the sensor")
     parser.add_argument("--check-config", action="store_true", help="Get the current configuration of the sensor")
@@ -186,6 +196,10 @@ if __name__ == "__main__":
         print('Please provide the serial port path with --port')
         sys.exit(1)
 
+    if args.password is not None and args.set_turbidity_calib is not None :
+        print("===================== Turbidity !")
+        calibrate_turbidity(args.password, args.port, args.set_turbidity_calib)
+        sys.exit(1)
     baudrate = 9600
     if args.baudrate != 9600: baudrate = int(args.baudrate)
 
