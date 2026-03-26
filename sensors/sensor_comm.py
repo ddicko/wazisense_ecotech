@@ -120,7 +120,7 @@ class Dragino:
             return False
 
 def reconfigure(password, port_path, baudrate=9600, frequency1=868100000, frequency2=869525000, history_file = 'draguino_config.json'):
-    if frequency1 not in [433175000, 868100000]:
+    if frequency1 not in [433175000, 433375000, 433375000, 868100000]:
         print('[Fatal Error] frequency must be 433175000 or 868100000')
         sys.exit(1)
     
