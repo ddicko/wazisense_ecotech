@@ -224,8 +224,19 @@ class ThingsBoardAPI:
             sys.exit(1)
 
     def fake_telemetry(self):
+        t = time.time()
+        temp = 25.0
+        water = 15.0
+        conduct = 300.0
+        bat = round(3.3 + 0.5 * math.sin(t/(5*300) * 2 * math.pi + 2*math.pi/3) , 2)
+        telemetry = {"object": {"temp_SOIL": temp, "water_SOIL": water, "conduct_SOIL": conduct, "BAT": bat}}
+        print(f'Sending telemetry: {telemetry} to UTG-APV-Humidity-1')
+        self.send_fake_telemetry("25ozIkSYC54DumZOp09T", telemetry)
+        return
+
+    def fake_telemetry_2(self):
         try:
-            period = 10
+            period = 1200
             T0 = time.time()
             while True:
                 t = time.time() - T0
@@ -234,7 +245,7 @@ class ThingsBoardAPI:
                 water = round(50 + 30 * math.sin(t/(1.5*300) * 2 * math.pi + math.pi/4), 2)
                 conduct = round(300 + 100 * math.sin(t/(2*300) * 2 * math.pi + math.pi/3), 2)
                 bat = round(3.3 + 0.5 * math.sin(t/(5*300) * 2 * math.pi + 2*math.pi/3) , 2)
-                telemetry = {"Object": {"temp_SOIL": temp, "water_SOIL": water, "conduct_SOIL": conduct, "BAT": bat}}
+                telemetry = {"object": {"temp_SOIL": temp, "water_SOIL": water, "conduct_SOIL": conduct, "BAT": bat}}
                 print(f'Sending telemetry: {telemetry} to UTG-APV-Humidity-1')
                 self.send_fake_telemetry("sGThuMkWMWxqtYirwB3Q", telemetry)
 
@@ -243,25 +254,25 @@ class ThingsBoardAPI:
                 water = round(50 + 25 * math.sin(t/(1.8*300) * 2 * math.pi + math.pi/12), 2)
                 conduct = round(300 + 80 * math.sin(t/(1.5*300) * 2 * math.pi + math.pi/5), 2)
                 bat = round(3.3 + 0.3 * math.sin(t/(7*300) * 2 * math.pi + 1.2*2*math.pi/3) , 2)
-                telemetry = {"Object": {"temp_SOIL": temp, "water_SOIL": water, "conduct_SOIL": conduct, "BAT": bat}}
+                telemetry = {"object": {"temp_SOIL": temp, "water_SOIL": water, "conduct_SOIL": conduct, "BAT": bat}}
                 print(f'Sending telemetry: {telemetry} to UTG-APV-Humidity-2')
                 self.send_fake_telemetry("vFIePsKd3lKff4E0ROsm", telemetry)
 
 
                 bat = round(3.2 + 0.3 * math.sin(t/(7*300) * 2 * math.pi + 1.7*2*math.pi/3) , 2)
                 distance = round(100 + 50 * math.sin(t/(4*300) * 2 * math.pi + math.pi/6), 2)
-                telemetry = {"Object": {"BAT": bat, "distance": distance}}
+                telemetry = {"object": {"BAT": bat, "distance": distance}}
                 print(f'Sending telemetry: {telemetry} to UTG-General-Ultrasonic-0')
                 self.send_fake_telemetry("oVuuyQ6gkRjpOx6iz2Ku", telemetry)
 
                 Water_deep_cm = round(200 + 80 * math.sin(t/(6*300) * 2 * math.pi + math.pi/8), 2)
                 bat = round(3.2 + 0.3 * math.sin(t/(7*300) * 2 * math.pi + 0.5*2*math.pi/3) , 2)
-                telemetry = {"Object": {"Water_deep_cm": Water_deep_cm, "BAT": bat}}
+                telemetry = {"object": {"Water_deep_cm": Water_deep_cm, "BAT": bat}}
                 self.send_fake_telemetry("Gv503yFAAmczx90Wxj0n", telemetry)
 
                 turbidity = round(5 + 3 * math.sin(t/400 * 2 * math.pi + 1.2 * 2 * math.pi), 2)
                 bat = round(3.2 + 0.3 * math.sin(t/(7*300) * 2 * math.pi + 0.8*2*math.pi/3) , 2)
-                telemetry = {"Object": {"turbidity": turbidity, "BAT": bat}}
+                telemetry = {"object": {"turbidity": turbidity, "BAT": bat}}
                 print(f'Sending telemetry: {telemetry} to UTG-General-Turbidity-0')
                 self.send_fake_telemetry("Z0wTrXAcGHrQWRnR2ZT6", telemetry)
 
@@ -269,6 +280,7 @@ class ThingsBoardAPI:
         except KeyboardInterrupt:
             print('\n[Telemetry Stopped]')
             return
+
 
 class ChirpStackAPI:
     

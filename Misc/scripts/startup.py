@@ -5,7 +5,7 @@ import select
 import socket
 import os
 
-log_file = '/home/alanwells/scripts/startup-log.txt'
+log_file = '/home/pi/scripts/startup-log.txt'
 
 def log(msg):
     os.system(f"echo `date` : {msg} >> {log_file}")
@@ -25,8 +25,8 @@ def internet_ok():
         return False
 
 def launch_autossh():
-    os.system('su -c /home/alanwells/scripts/clean-connection-on-server.sh alanwells')
-    autossh = subprocess.Popen(['su','-c','/home/alanwells/scripts/autossh-script.sh','alanwells'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    os.system('su -c /home/pi/scripts/clean-connection-on-server.sh pi')
+    autossh = subprocess.Popen(['su','-c','/home/pi/scripts/autossh-script.sh','pi'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
     log('autossh launched')
     timeout = 5
     while timeout > 0:

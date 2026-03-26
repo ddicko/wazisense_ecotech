@@ -1,0 +1,10 @@
+Tue 10 Mar 15:26:09 GMT 2026 : wait for internet
+Tue 10 Mar 15:26:10 GMT 2026 : wait for internet
+Tue 10 Mar 15:26:11 GMT 2026 : wait for internet
+Tue 10 Mar 15:26:12 GMT 2026 : wait for internet
+Tue 10 Mar 15:26:13 GMT 2026 : internet ok, launch ssh tunnel
+Tue 10 Mar 15:26:15 GMT 2026 : autossh launched
+Tue 10 Mar 15:26:15 GMT 2026 : -autossh port set to 0, monitoring disabled
+Tue 10 Mar 15:26:16 GMT 2026 : -autossh checking for grace period, tries = 0
+Tue 10 Mar 15:26:22 GMT 2026 : autossh ok
+Tue 10 Mar 15:26:22 GMT 2026 : ssh tunnel ok

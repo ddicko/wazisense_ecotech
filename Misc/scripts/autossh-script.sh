@@ -8,6 +8,6 @@ AUTOSSH_DEBUG=1 autossh -M 0 -N \
     -o "ServerAliveCountMax=3" \
     -o "ExitOnForwardFailure=yes" \
     -o "StrictHostKeyChecking=no" \
-    -R 20011:localhost:22 ubuntu@83.228.213.160 2>&1
+    -R 20013:localhost:22 ubuntu@83.228.213.160 2>&1
 
 
