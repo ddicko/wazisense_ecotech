@@ -6,10 +6,10 @@
 #define DEBUG_MODE 1
 
 // Intervalle en secondes entre les uplinks périodiques (0 pour désactiver)
-#define PERIODIC_UPLINK 60 
+#define PERIODIC_UPLINK 300
 
 // Jitter aléatoire en secondes pour éviter les collisions si plusieurs valves envoient périodiquement au même moment
-#define ALEA_JITTER 20 
+#define ALEA_JITTER 120
 
 // Désactiver la limitation ToA (Time on Air) si elle est activée dans la bibliothèque
 #undef LIMIT_TOA
