@@ -80,7 +80,7 @@ class ThingsBoardAPI:
             return False
         else: return True
 
-    def get_asset_list(self):
+    def get_asset_list(self, filter=None):
         result = subprocess.run(
             f'curl -X GET \
                 "{self.server_url}/api/tenant/assets?pageSize=1000&page=0" \
@@ -89,16 +89,51 @@ class ThingsBoardAPI:
             shell=True, capture_output=True, text=True
         )
         assets = json.loads(result.stdout)
-        log(f'- Retrieved {len(assets)} assets')
+        if filter is not None:
+            print(f'- Filtering assets with filter "{filter}"')
+            filters = [f.strip() for f in filter.split(',') if f.strip()]
+            asset_list = assets['data'] if isinstance(assets, dict) and 'data' in assets else assets
+            filtered_assets = [asset for asset in asset_list if all(f in asset['name'] for f in filters)]
+            if isinstance(assets, dict) and 'data' in assets:
+                assets['data'] = filtered_assets
+            else:
+                assets = filtered_assets
         return assets
 
-    def get_device_list(self):
+    def get_asset_by_name(self, name):
+        assets = self.get_asset_list()
+        asset_list = assets['data'] if isinstance(assets, dict) and 'data' in assets else assets
+        for asset in asset_list:
+            if asset['name'] == name:
+                return asset
+        return None
+
+    def get_entity_names_by_filter(self, entity_type, filter):
+        entity_type = entity_type.upper()
+
+        if entity_type == "DEVICE":
+            entities = self.get_device_list(filter)
+            entity_list = entities['data']
+        elif entity_type == "ASSET":
+            entities = self.get_asset_list(filter)
+            entity_list = entities['data'] if isinstance(entities, dict) and 'data' in entities else entities
+        else:
+            log(f'- [Fatal error] Unsupported entity type "{entity_type}" for filtering')
+            return None
+
+        return [entity['name'] for entity in entity_list]
+
+    def get_device_list(self, filter=None):
         result = subprocess.run(
             f'curl -X GET "{self.server_url}/api/tenant/devices?page=0&pageSize=1000" \
                 -H "X-Authorization: Bearer {self.token}"',
             shell=True, capture_output=True, text=True
         )
         devices = json.loads(result.stdout)
+        if filter is not None:
+            print(f'- Filtering devices with filter "{filter}"')
+            filters = [f.strip() for f in filter.split(',')]
+            devices['data'] = [dev for dev in devices['data'] if all(f in dev['name'] for f in filters)]
         return devices
     
     def get_device_by_name(self, name):
@@ -107,6 +142,153 @@ class ThingsBoardAPI:
             if dev['name'] == name:
                 return dev
         return None
+
+    def get_device_relations(self, device_name=None, device_id=None, direction="FROM"):
+        if device_id is None:
+            if device_name is None:
+                log('- [Fatal error] Please provide either device_name or device_id')
+                return None
+            device = self.get_device_by_name(device_name)
+            if device is None:
+                log(f'- Device "{device_name}" not found')
+                return None
+            device_id = device['id']['id']
+
+        direction = direction.upper()
+        if direction not in ['FROM', 'TO']:
+            log(f'- [Fatal error] Invalid relation direction "{direction}". Use FROM or TO.')
+            return None
+
+        if direction == 'FROM':
+            query = f"fromId={device_id}&fromType=DEVICE"
+        else:
+            query = f"toId={device_id}&toType=DEVICE"
+
+        result = subprocess.run(
+            f'curl -s -X GET "{self.server_url}/api/relations/info?{query}" \
+                -H "X-Authorization: Bearer {self.token}" \
+                -H "Accept: application/json"',
+            shell=True, capture_output=True, text=True
+        )
+
+        try:
+            relations = json.loads(result.stdout)
+        except:
+            log('- [Fatal error] Failed to decode relations response')
+            return None
+
+        return relations    
+
+    def add_relation(self,
+                     from_name,
+                     to_name,
+                     relation_type,
+                     from_type="DEVICE",
+                     to_type="DEVICE",
+                     type_group="COMMON"):
+        from_type = from_type.upper()
+        to_type = to_type.upper()
+
+        supported_types = ["DEVICE", "ASSET"]
+        if from_type not in supported_types or to_type not in supported_types:
+            log('- [Fatal error] Supported relation entity types are DEVICE and ASSET')
+            return None
+
+        if from_type != "ASSET":
+            from_entity = self.get_device_by_name(from_name)
+        else:
+            from_entity = self.get_asset_by_name(from_name)
+        if from_entity is None:
+            log(f'- {from_type.title()} "{from_name}" not found')
+            return None
+
+        if to_type != "ASSET":
+            to_entity = self.get_device_by_name(to_name)
+        else:
+            to_entity = self.get_asset_by_name(to_name)
+        if to_entity is None:
+            log(f'- {to_type.title()} "{to_name}" not found')
+            return None
+
+        relation_data = {
+            "from": {
+                "entityType": from_type,
+                "id": from_entity['id']['id']
+            },
+            "to": {
+                "entityType": to_type,
+                "id": to_entity['id']['id']
+            },
+            "type": relation_type,
+            "typeGroup": type_group
+        }
+
+        data_str = json.dumps(relation_data)
+        result = subprocess.run(
+            f'curl -s -X POST "{self.server_url}/api/relation" \
+                -H "X-Authorization: Bearer {self.token}" \
+                -H "Accept: application/json" \
+                -H "Content-Type: application/json" \
+                -d \'{data_str}\'',
+            shell=True, capture_output=True, text=True
+        )
+
+        response = result.stdout.strip()
+        if response:
+            try:
+                return json.loads(response)
+            except:
+                return response
+
+        log(f'- Relation "{relation_type}" created: {from_name} -> {to_name}')
+        return relation_data
+
+    def add_relations(self,
+                      from_name,
+                      to_name,
+                      relation_type,
+                      from_type="DEVICE",
+                      to_type="DEVICE",
+                      type_group="COMMON"):
+        if not isinstance(from_name, list) or not all(isinstance(item, str) for item in from_name):
+            log('- [Fatal error] add_relations expects from_name to be a list of strings')
+            return None
+
+        if not isinstance(to_name, list) or not all(isinstance(item, str) for item in to_name):
+            log('- [Fatal error] add_relations expects to_name to be a list of strings')
+            return None
+
+        from_names = [item.strip() for item in from_name if item.strip()]
+        to_names = [item.strip() for item in to_name if item.strip()]
+
+        if len(from_names) == 0 or len(to_names) == 0:
+            log('- [Fatal error] add_relations requires at least one source and one target name')
+            return None
+
+        created_relations = []
+        failed_relations = []
+
+        for current_from_name in from_names:
+            for current_to_name in to_names:
+                relation = self.add_relation(from_name=current_from_name,
+                                             to_name=current_to_name,
+                                             relation_type=relation_type,
+                                             from_type=from_type,
+                                             to_type=to_type,
+                                             type_group=type_group)
+                if relation is None:
+                    failed_relations.append({
+                        "from_name": current_from_name,
+                        "to_name": current_to_name,
+                        "relation_type": relation_type
+                    })
+                else:
+                    created_relations.append(relation)
+
+        return {
+            "created": created_relations,
+            "failed": failed_relations
+        }
 
     def get_device_profile_list(self):
         result = subprocess.run(
@@ -577,7 +759,18 @@ if __name__ == "__main__":
     parser.add_argument("--profile", default=None, help="Profile for the sensor architecture")
     parser.add_argument("--doc", default=None, help="Description for the sensor architecture")
     parser.add_argument("--json", default=None, help="json file")
+    parser.add_argument("--filter-device", default=None, help="filter device by name (ThingsBoard only), ex: --filter-device APV will return only the device with name containing containing APV, for instance UTG-APV-Humidity-1, etc... One can use several filter separated by comma, ex: --filter-device APV,Humidity will return all devices with name containing APV or Humidity")
     parser.add_argument("--delete-device", default=None, help="Delete device by name (ThingsBoard only)")
+    parser.add_argument("--device-relations", default=None, nargs='?', const='__use_filter__', help="Get relations for a device name (ThingsBoard only). If omitted, uses --filter-device to select devices.")
+    parser.add_argument("--relation-direction", default=None, choices=["FROM", "TO", "BOTH", "from", "to", "both"], help="Direction for --device-relations (FROM, TO, or BOTH). Default: BOTH")
+    parser.add_argument("--add-relation", action="store_true", help="Create a ThingsBoard relation between two entities")
+    parser.add_argument("--relation-from", default=None, help="Source entity name for --add-relation")
+    parser.add_argument("--relation-from-filter", default=None, help="Comma-separated source name filters for --add-relation")
+    parser.add_argument("--relation-from-type", default="DEVICE", choices=["DEVICE", "ASSET", "device", "asset"], help="Source entity type for --add-relation")
+    parser.add_argument("--relation-to", default=None, help="Target entity name for --add-relation")
+    parser.add_argument("--relation-to-filter", default=None, help="Comma-separated target name filters for --add-relation")
+    parser.add_argument("--relation-to-type", default="DEVICE", choices=["DEVICE", "ASSET", "device", "asset"], help="Target entity type for --add-relation")
+    parser.add_argument("--relation-type", default=None, help="Relation type for --add-relation, ex: ValveControl")
     parser.add_argument("--delete-application", default=None, help="Delete application by name (ChirpStack only)")
     parser.add_argument("--delete-architecture", default=None, help="Delete architecture by name (clean chirpstack and thingsboard elements)")
     parser.add_argument("--create-all-devices", default=None, help="create all devices from a cvs file, ex: python sensor_mngt.py --thingsboard --create-all-devices ../misc/nomenclature-ecotech.csv --force (ou --delete ou rien if one does not want to modify existing devices)")
@@ -591,6 +784,7 @@ if __name__ == "__main__":
     parser.add_argument("--fake-telemetry", action="store_true", help="create and post a fake telemetry")
 
     parser.add_argument("--device-list", action="store_true", help="Get list of devices")
+    parser.add_argument("--asset-list", action="store_true", help="Get list of assets (ThingsBoard only)")
     parser.add_argument("--device-profile-list", action="store_true", help="Get list of device profiles")
     parser.add_argument("--application-list", action="store_true", help="Get list of applications (ChirpStack only)")
     args = parser.parse_args()
@@ -614,7 +808,8 @@ if __name__ == "__main__":
     if thingsboard_mode and args.device_list:
         tb_api = ThingsBoardAPI()
         tb_api.connect(user=user, password=password)
-        devices = tb_api.get_device_list()
+        filter = args.filter_device
+        devices = tb_api.get_device_list(filter)
         if args.verbose:
             json_str = json.dumps(devices, indent=4)
             print(json_str)
@@ -623,10 +818,126 @@ if __name__ == "__main__":
             for dev in devices['data']:
                 print(f'  - {dev["name"]}')
 
+    if thingsboard_mode and args.asset_list:
+        tb_api = ThingsBoardAPI()
+        tb_api.connect(user=user, password=password)
+        assets = tb_api.get_asset_list()
+        if args.verbose:
+            json_str = json.dumps(assets, indent=4)
+            print(json_str)
+        else:
+            print('Available assets:')
+            asset_list = assets['data'] if isinstance(assets, dict) and 'data' in assets else assets
+            for asset in asset_list:
+                print(f'  - {asset["name"]}')
+
     if thingsboard_mode and args.delete_device:
         tb_api = ThingsBoardAPI()
         tb_api.connect(user=user, password=password)
         tb_api.delete_device(args.delete_device)
+
+    if thingsboard_mode and args.add_relation:
+        if args.relation_from is not None and args.relation_from_filter is not None:
+            print('Please use either --relation-from or --relation-from-filter')
+            sys.exit(1)
+        if args.relation_to is not None and args.relation_to_filter is not None:
+            print('Please use either --relation-to or --relation-to-filter')
+            sys.exit(1)
+        if args.relation_from is None and args.relation_from_filter is None:
+            print('Please provide a source entity with --relation-from or --relation-from-filter')
+            sys.exit(1)
+        if args.relation_to is None and args.relation_to_filter is None:
+            print('Please provide a target entity with --relation-to or --relation-to-filter')
+            sys.exit(1)
+        if args.relation_type is None:
+            print('Please provide a relation type with --relation-type')
+            sys.exit(1)
+
+        tb_api = ThingsBoardAPI()
+        tb_api.connect(user=user, password=password)
+
+        if args.relation_from_filter is not None:
+            from_names = tb_api.get_entity_names_by_filter(args.relation_from_type,
+                                                           args.relation_from_filter)
+        else:
+            from_names = [args.relation_from]
+
+        if args.relation_to_filter is not None:
+            to_names = tb_api.get_entity_names_by_filter(args.relation_to_type,
+                                                         args.relation_to_filter)
+        else:
+            to_names = [args.relation_to]
+
+        if from_names is None or len(from_names) == 0:
+            print('No source entity matches the provided filter')
+            sys.exit(1)
+        if to_names is None or len(to_names) == 0:
+            print('No target entity matches the provided filter')
+            sys.exit(1)
+
+        relations = tb_api.add_relations(from_name=from_names,
+                                         from_type=args.relation_from_type,
+                                         to_name=to_names,
+                                         to_type=args.relation_to_type,
+                                         relation_type=args.relation_type)
+        if relations is None:
+            sys.exit(1)
+        if args.verbose:
+            print(json.dumps(relations, indent=4))
+        else:
+            print(f'- created {len(relations["created"])} relation(s)')
+            if len(relations['failed']) > 0:
+                print(f'- failed {len(relations["failed"])} relation(s)')
+
+    if thingsboard_mode and args.device_relations is not None:
+        tb_api = ThingsBoardAPI()
+        tb_api.connect(user=user, password=password)
+
+        # Resolve the list of device names to query
+        if args.device_relations == '__use_filter__':
+            if args.filter_device is None:
+                print('Please provide a device name with --device-relations or a filter with --filter-device')
+                sys.exit(1)
+            device_names = [dev['name'] for dev in tb_api.get_device_list(args.filter_device)['data']]
+            if not device_names:
+                print(f'No device matches filter "{args.filter_device}"')
+                sys.exit(1)
+        else:
+            device_names = [args.device_relations]
+
+        asked_direction = args.relation_direction.upper() if args.relation_direction else 'BOTH'
+        directions = ['FROM', 'TO'] if asked_direction == 'BOTH' else [asked_direction]
+
+        all_results = {}
+        for device_name in device_names:
+            all_relations = {}
+            for direction in directions:
+                relations = tb_api.get_device_relations(device_name=device_name, direction=direction)
+                if relations is None:
+                    sys.exit(1)
+                all_relations[direction] = relations
+            all_results[device_name] = all_relations
+
+        if args.verbose:
+            print(json.dumps(all_results, indent=4))
+        else:
+            for device_name, all_relations in all_results.items():
+                for direction, relations in all_relations.items():
+                    print(f'Relations ({direction}) for {device_name}:')
+                    if not isinstance(relations, list) or len(relations) == 0:
+                        print('  - none')
+                    else:
+                        for rel in relations:
+                            from_name = rel.get('fromName') or rel.get('from', {}).get('id', 'unknown')
+                            to_name = rel.get('toName') or rel.get('to', {}).get('id', 'unknown')
+
+                            if direction == 'FROM' and not rel.get('fromName'):
+                                from_name = device_name
+                            if direction == 'TO' and not rel.get('toName'):
+                                to_name = device_name
+
+                            rel_type = rel.get('type', 'unknown')
+                            print(f'  - {from_name} --[{rel_type}]--> {to_name}')
 
     if thingsboard_mode and args.fake_telemetry:
         tb_api = ThingsBoardAPI()
