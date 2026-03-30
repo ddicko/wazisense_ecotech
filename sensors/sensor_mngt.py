@@ -407,7 +407,7 @@ class ThingsBoardAPI:
 
     def fake_telemetry(self):
         t = time.time()
-        Water_deep_cm = 1.0
+        Water_deep_cm = 0.0
         Bat_V = round(3.3 + 0.5 * math.sin(t/(5*300) * 2 * math.pi + 2*math.pi/3) , 2)
         telemetry = {"object": {"Water_deep_cm": Water_deep_cm, "Bat_V": Bat_V}}
         print(f'Sending telemetry: {telemetry} to UTG-General-Pressure-0')
