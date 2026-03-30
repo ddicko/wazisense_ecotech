@@ -32,8 +32,6 @@ Les rules chains sont les suivantes:
 * `Moisture Threshold Mngt` gère la mise à jour des dashboard lorsqu'on modifie un seuil d'humidité dans le dashboard regroupant les différents seuils d'humidité.
 
 * `update valve` se charge d'envoyer les ordres d'ouverture et de fermeture aux vannes. 
-_A noter:_ Lorsqu'on ajoute une nouvelle vannes, il faut ajouter une ligne à cette rule chain. 
- 
-
+_A noter:_ Lorsqu'on ajoute une nouvelle vannes, il faut ajouter une ligne à cette rule chain. voir documentation d'installation de vanne: (https://github.com/ddicko/wazisense_ecotech/blob/OL/Doc/valve_install.md)
 
 
