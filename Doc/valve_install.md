@@ -111,22 +111,24 @@ Il convient d'insérer une nouvelle ligne similaire à la suivante, on peut util
 
 ![Rule Chain - Valve](img/rule-chain-valve2.png)
 
-    * Dans le premier noeud (jaune), il faut indiquer le nom du device thingsboard correspondant.
+* Dans le premier noeud (jaune), il faut indiquer le nom du device thingsboard correspondant.
 
-    * Dans le noeud ```flush the queue``` (orange), on adapte la ligne:
-    ```
-    http://83.228.213.160:8090/api/devices/<DEUI>/queue
-    ``` 
+* Dans le noeud ```flush the queue``` (orange), on adapte la ligne:
+```
+http://83.228.213.160:8090/api/devices/<DEUI>/queue
+``` 
 
-    où <DEUI> est le DEUI comme défini précédemment.
+où <DEUI> est le DEUI comme défini précédemment.
 
-    * dans le noeud ```script``` (bleu), remplacer les 2 DEUI comme précédemment.
+* dans le noeud ```script``` (bleu), remplacer les 2 DEUI comme précédemment.
 
-    * Enfin, dans le noeud ```MQTT Externe```, adapter la ligne:
+* Enfin, dans le noeud ```MQTT Externe```, adapter la ligne:
 
-    ```
-    application/<Chirpstack-Application-ID>/device/<DEUI>/command/down
-    ```
+```
+application/<Chirpstack-Application-ID>/device/<DEUI>/command/down
+```
 
-    où on trouve <Chirpstack-Application-ID> dans chirpstack, en selectionnant l'application correspondante (contenant le device considéré), l'application ID est indiqué sur la partie haute de la fenetre.
+où on trouve <Chirpstack-Application-ID> dans chirpstack, en selectionnant l'application correspondante (contenant le device considéré), l'application ID est indiqué sur la partie haute de la fenetre.
 
+![Id d'application dans chirpstack](img/id-application-chirpstack.png)
+    
